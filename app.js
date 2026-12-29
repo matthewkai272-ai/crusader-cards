@@ -79,7 +79,7 @@ async function refresh(){
 async function send(op,d,k=key){
  const r=await fetch(api+'rpc/card_action',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({op,d,k}),signal:AbortSignal.timeout(15000)})
  const data=await r.json()
- if(!r.ok)throw Error(({conflict:'卡牌已更新，请复制修改内容并重新打开。',denied:'权限不足，请重新登录。'})[data.message]||'提交失败，请检查主牌和衍生牌的内容。')
+ if(!r.ok)throw Error(({conflict:'卡牌已更新，请复制修改内容并重新打开。',denied:'只有管理员能修改已提交的卡牌。'})[data.message]||'提交失败，请检查主牌和衍生牌的内容。')
  return data
 }
 let busy=false
@@ -89,6 +89,7 @@ async function run(fn){
 }
 function change(op,c){
  run(async()=>{
+ if(op!=='add'&&!key)return toast('请先登录管理员账号。')
  await send(op,c);dialog.close()
  chosen=op==='pick'?!c.picked:!!c.picked
  await refresh();render();toast(op==='pick'?(chosen?'已选定':'已退回投稿池'):op==='remove'?'已移除':'已保存')
@@ -100,7 +101,7 @@ content.onclick=e=>{
  if(b.dataset.pick)return change('pick',c)
  openPanel(`<h2>${esc(c.title)}</h2><div class="split"><div><p>${c.count?'初始卡组 × '+c.count:esc(c.rarity)+'　·　'+esc(c.author)+(c.rev>1?'　编辑 · '+esc(c.editor):'')}</p><b>${esc(c.tags.join(' · '))}</b>${details(c)}<div class="actions"></div></div><div class="preview">${card(c)}</div></div>${attached(c)}`)
  function action(label,fn){const a=document.createElement('button');a.className='outline';a.textContent=label;a.onclick=fn;$('.actions').append(a)}
- if(c.id&&(!c.picked||key))action('编辑卡牌',()=>edit(c))
+ if(key&&c.id)action('编辑卡牌',()=>edit(c))
  if(key&&c.id){action(c.picked?'撤回选定':'选定',()=>change('pick',c));action('移除',()=>{if(confirm('确定从卡池移除这张牌？'))change('remove',c)})}
 }
 $('#admin').onclick=()=>{
@@ -139,11 +140,12 @@ function updatePreview(block){
  if(block.parentElement.matches('details'))block.parentElement.querySelector('summary').textContent='衍生牌 · '+(v.title||'未命名')+'（'+v.kind+'）'
 }
 function edit(c={}){
+ if(c.id&&!key)return toast('只有管理员能编辑卡牌。')
  openPanel(`<h2>${c.id?'编辑':'新建'}卡牌</h2><form>
  ${editorBlock(c)}
  <div id="links"></div>
  <button type="button" id="link" class="outline">＋ 添加衍生牌</button>
- <div class="submitRow"><label>你的昵称<input name="editor" maxlength="20" required value="${esc(localStorage.nick)}" placeholder="公开署名，无需注册"></label>
+ ${key?'':'<p>提交后仅管理员可修改或删除，请确认内容。</p>'}<div class="submitRow"><label>你的昵称<input name="editor" maxlength="20" required value="${esc(localStorage.nick)}" placeholder="公开署名，无需注册"></label>
  <button class="gold">${c.id?'保存修改':'提交到投稿池'}</button></div></form>`)
  const form=$('form'),links=$('#links'),add=$('#link')
  function append(x,active){
@@ -199,5 +201,6 @@ $('#guide').onclick=()=>run(async()=>{
 render();refresh()
 setInterval(()=>{if(!document.hidden)refresh()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+
 
 

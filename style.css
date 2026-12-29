@@ -85,11 +85,6 @@ summary{cursor:pointer;color:var(--gold);padding:14px 0;font-weight:bold;overflo
  background:linear-gradient(135deg,var(--light),var(--tone) 35%,var(--edge) 60%,var(--metal));
  box-shadow:0 0 0 1.1cqw var(--shade),inset 0 0 0 1.2cqw var(--metal),inset 0 0 0 2cqw var(--edge)
 }
-.rank{position:absolute;z-index:2;right:6%;top:16%;padding:.7cqw 3cqw 1cqw 4cqw;
- font:700 max(11px,5.3cqw)/1.45 "Microsoft YaHei",sans-serif;letter-spacing:.08em;
- color:white;background:var(--shade);border-block:1px solid var(--metal);
- clip-path:polygon(0 0,100% 0,100% 100%,0 100%,11% 50%)}
-.card[data-rarity="稀有"] :is(.kind,.title,.rank){color:#4c2603;text-shadow:0 .5cqw .4cqw #fff7ac80}
-.card[data-rarity="稀有"] .rank{background:#ffda43;border-color:#895009}
+.card[data-rarity="稀有"] :is(.kind,.title){color:#4c2603;text-shadow:0 .5cqw .4cqw #fff7ac80}
 .card[data-rarity="稀有"] .copy b{color:#82350a}
 .card[data-rarity="罕见"] .copy b{color:#124f97}

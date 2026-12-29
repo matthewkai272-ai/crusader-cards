@@ -47,7 +47,7 @@ $('#close').onclick=()=>dialog.close()
 function card(c,idx){
  const bg=c.art!=null?`background-image:url(cards.jpg);background-position:${c.art%2?91:9}% ${c.art>1?100:0}%`:`background-color:#${c.hue.toString(16).padStart(6,'0')}`
  const tag=idx==null?'div':'button'
- return `<${tag} class="card" data-rarity="${esc(c.rarity)}" data-kind="${esc(c.kind)}" data-card="${idx}">${frame(c)}<span class="cost">${esc(c.cost)}</span><span class="title" style="font-size:${Math.min(8.7,70/Math.max(1,c.title.length))}cqw">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)}</span>${c.rarity==="初始"?"":`<span class="rank">${esc(c.rarity)}</span>`}<span class="copy"><span>${esc(c.body).replace(/赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
+ return `<${tag} class="card" data-rarity="${esc(c.rarity)}" data-kind="${esc(c.kind)}" data-card="${idx}">${frame(c)}<span class="cost">${esc(c.cost)}</span><span class="title" style="font-size:${Math.min(8.7,70/Math.max(1,c.title.length))}cqw">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)}</span><span class="copy"><span>${esc(c.body).replace(/赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
 }
 function grid(list){
  return '<div class="grid">'+list.map(c=>`<div class="item">${card(c,c.id||c.art)}<span class="meta">${c.count?'× '+c.count:esc(c.rarity)+'　·　'+esc(c.author)}</span>${key&&c.id?`<button class="outline" data-pick="${c.id}">${c.picked?'撤回选定':'选定'}</button>`:''}</div>`).join('')+'</div>'

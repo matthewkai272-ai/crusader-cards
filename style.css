@@ -55,3 +55,15 @@ h1{font-size:clamp(27px,7vw,42px)}
 .meta{font-size:13px}
 }
 .art{z-index:0}.frame{z-index:1}.title,.kind,.copy{z-index:2}.cost{z-index:3}.card{overflow:visible}
+aside{border-left:3px solid #bd9361;background:#f4efe4;padding:12px 16px;margin:18px 0}
+aside p{margin:4px 0 0}
+.related,details,.submitRow{border-top:1px solid var(--line);padding:18px 0}
+.related h3{margin:0;overflow-wrap:anywhere}
+details{padding:0;scroll-margin-top:12px}
+summary{cursor:pointer;color:var(--gold);padding:14px 0;font-weight:bold;overflow-wrap:anywhere}
+.removeLink{color:var(--gold);margin-bottom:10px}
+.submitRow{margin-top:18px;padding-bottom:0;display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.submitRow input{margin-bottom:0}.submitRow label{flex:1;min-width:156px}
+#link{margin-top:16px}
+.maker>div:first-child,.related>div:first-child{min-width:0}
+@media(max-width:930px){.maker .preview{width:min(190px,85%)}.maker{gap:5px}.related{gap:8px}details .maker{padding-bottom:18px}}

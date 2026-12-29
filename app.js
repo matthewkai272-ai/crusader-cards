@@ -80,7 +80,7 @@ async function refresh(){
 async function send(op,d,k=key){
  const r=await fetch(api+'rpc/card_action',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({op,d,k}),signal:AbortSignal.timeout(15000)})
  const data=await r.json()
- if(!r.ok)throw Error(({conflict:'卡牌已更新，请复制修改内容并重新打开。',denied:'权限不足，请重新登录。'})[data.message]||'提交失败，请检查填写内容和词条长度。')
+ if(!r.ok)throw Error(({conflict:'卡牌已更新，请复制修改内容并重新打开。',denied:'权限不足，请重新登录。'})[data.message]||'提交失败，请检查主牌和衍生牌的内容。')
  return data
 }
 let busy=false
@@ -99,7 +99,7 @@ content.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  const id=b.dataset.pick||b.dataset.card,c=cards.find(x=>x.id===id)||starter[id]
  if(b.dataset.pick)return change('pick',c)
- openPanel(`<h2>${esc(c.title)}</h2><div class="split"><div><p>${c.count?'初始卡组 × '+c.count:esc(c.rarity)+'　·　'+esc(c.author)+(c.rev>1?'　编辑 · '+esc(c.editor):'')}</p><b>${esc(c.tags.join(' · '))}</b><p>${esc(c.body)}</p>${c.plus?'<b>升级后</b><p>'+esc(c.plus)+'</p>':''}<div class="actions"></div></div><div class="preview">${card(c)}</div></div>`)
+ openPanel(`<h2>${esc(c.title)}</h2><div class="split"><div><p>${c.count?'初始卡组 × '+c.count:esc(c.rarity)+'　·　'+esc(c.author)+(c.rev>1?'　编辑 · '+esc(c.editor):'')}</p><b>${esc(c.tags.join(' · '))}</b>${details(c)}<div class="actions"></div></div><div class="preview">${card(c)}</div></div>${attached(c)}`)
  function action(label,fn){const a=document.createElement('button');a.className='outline';a.textContent=label;a.onclick=fn;$('.actions').append(a)}
  if(c.id&&(!c.picked||key))action('编辑卡牌',()=>edit(c))
  if(key&&c.id){action(c.picked?'撤回选定':'选定',()=>change('pick',c));action('移除',()=>{if(confirm('确定从卡池移除这张牌？'))change('remove',c)})}
@@ -110,28 +110,76 @@ $('#admin').onclick=()=>{
  $('form').onsubmit=e=>{e.preventDefault();const p=$('form input').value.trim();run(async()=>{if(!await send('login',{},p))throw Error('口令不正确');sessionStorage.admin=key=p;dialog.close();render();toast('已进入管理模式')})}
 }
 $('#add').onclick=()=>edit()
-function edit(c={}){
+function details(c){
+ return `<p>${esc(c.body)}</p>${c.plus?'<b>升级后</b><p>'+esc(c.plus)+'</p>':''}${c.note?'<aside><b>补充说明</b><p>'+esc(c.note)+'</p></aside>':''}`
+}
+function attached(c){
+ if(!c.derived?.length)return ''
+ return '<h2>衍生牌 <em>'+c.derived.length+' 张</em></h2>'+c.derived.map(x=>`<section class="split related"><div><h3>${esc(x.title)} <em>${esc(x.rarity)} · ${esc(x.kind)}</em></h3>${details(x)}</div><div class="preview">${card(x)}</div></section>`).join('')
+}
+function editorBlock(c,child=false){
  const hue=c.hue??Math.floor(Math.random()*16777216)
  const select=(title,name,opts)=>`<label>${title}<select name="${name}">${opts.map(x=>`<option ${x===c[name]?'selected':''}>${x}</option>`).join('')}</select></label>`
- openPanel(`<h2>${c.id?'编辑':'新建'}卡牌</h2><div class="split"><form>
+ return `<section class="split maker" data-hue="${hue}"><div>
  <label>卡牌名<input name="title" maxlength="18" required value="${esc(c.title)}" placeholder="输入卡牌名称"></label>
  <div class="fields">${select('稀有度','rarity',rarities)+select('类型','kind',kinds)+select('费用','cost','1023456789X—'.split(''))}</div>
  <label>卡面描述<textarea name="body" rows="3" maxlength="500" required placeholder="直接输入词条和效果，可换行…">${esc(c.body)}</textarea></label>
  <label>升级后（选填）<textarea name="plus" rows="2" maxlength="500">${esc(c.plus)}</textarea></label>
- <label>你的昵称<input name="editor" maxlength="20" required value="${esc(localStorage.nick)}" placeholder="公开署名，无需注册"></label>
- <button class="gold">${c.id?'保存修改':'提交到投稿池'}</button></form><div class="preview"></div></div>`)
- const form=$('form')
- function values(){
- const f=new FormData(form),v=Object.fromEntries(f)
- const tags=c.tags||[]
-
- return {...v,tags,hue,id:c.id,rev:c.rev}
+ <label>补充说明 <em>仅在详情中显示，所有人可见</em><textarea name="note" rows="2" maxlength="2000" placeholder="选填，可补充结算顺序、触发条件等">${esc(c.note)}</textarea></label>
+ ${child?'<button type="button" class="removeLink">移除这张衍生牌</button>':''}
+ </div><div class="preview"></div></section>`
+}
+function readBlock(block){
+ const data={hue:Number(block.dataset.hue)}
+ for(const el of block.querySelectorAll('[name]'))data[el.name]=el.value
+ return data
+}
+function updatePreview(block){
+ const v=readBlock(block)
+ block.querySelector('.preview').innerHTML=card({...v,title:v.title||'卡牌名',body:v.body||'卡面描述'})
+ if(block.parentElement.matches('details'))block.parentElement.querySelector('summary').textContent='衍生牌 · '+(v.title||'未命名')+'（'+v.kind+'）'
+}
+function edit(c={}){
+ openPanel(`<h2>${c.id?'编辑':'新建'}卡牌</h2><form>
+ ${editorBlock(c)}
+ <div id="links"></div>
+ <button type="button" id="link" class="outline">＋ 添加衍生牌</button>
+ <div class="submitRow"><label>你的昵称<input name="editor" maxlength="20" required value="${esc(localStorage.nick)}" placeholder="公开署名，无需注册"></label>
+ <button class="gold">${c.id?'保存修改':'提交到投稿池'}</button></div></form>`)
+ const form=$('form'),links=$('#links'),add=$('#link')
+ function append(x,active){
+ const wrap=document.createElement('details')
+ wrap.open=active
+ wrap.innerHTML='<summary></summary>'+editorBlock(x,true)
+ links.append(wrap)
+ const block=wrap.querySelector('.maker')
+ updatePreview(block)
+ block.querySelector('.removeLink').onclick=()=>{
+ const v=readBlock(block)
+ if((v.title||v.body||v.note||v.plus)&&!confirm('移除这张衍生牌？保存后生效。'))return
+ wrap.remove();add.disabled=false
  }
- form.oninput=()=>{const v=values();$('.preview').innerHTML=card({...v,title:v.title||'卡牌名',body:v.body||'卡面描述'})}
- form.oninput()
- form.onsubmit=e=>{e.preventDefault();const v=values()
- if(!v.title.trim()||!v.body.trim()||!v.editor.trim())return toast('请填写名称、描述和昵称。')
- localStorage.nick=v.editor;change(c.id?'edit':'add',{...v,picked:c.picked})}
+ add.disabled=links.children.length>=10
+ if(active){block.querySelector('input').focus({preventScroll:true});wrap.scrollIntoView({block:'start'})}
+ }
+ updatePreview($('.maker'))
+ for(const x of c.derived||[])append(x,false)
+ add.onclick=()=>append({rarity:'特殊'},true)
+ form.oninput=e=>{const block=e.target.closest('.maker');if(block)updatePreview(block)}
+ form.addEventListener('invalid',e=>{const box=e.target.closest('details');if(box)box.open=true},true)
+ form.onsubmit=e=>{
+ e.preventDefault()
+ const blocks=[...form.querySelectorAll('.maker')]
+ for(const block of blocks){
+ for(const el of block.querySelectorAll('[required]')){
+ if(!el.value.trim()){if(el.closest('details'))el.closest('details').open=true;el.focus();return toast('请填写卡牌名和描述。')}
+ }
+ }
+ const [main,...derived]=blocks.map(readBlock),editor=form.elements.editor.value.trim()
+ if(!editor)return toast('请填写昵称。')
+ localStorage.nick=editor
+ change(c.id?'edit':'add',{...main,derived,editor,tags:c.tags||[],id:c.id,rev:c.rev,picked:c.picked})
+ }
 }
 $('#guide').onclick=()=>run(async()=>{
  const r=await fetch('./rules.md');if(!r.ok)throw Error('玩法加载失败，请重试')
@@ -152,4 +200,5 @@ $('#guide').onclick=()=>run(async()=>{
 render();refresh()
 setInterval(()=>{if(!document.hidden)refresh()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+
 

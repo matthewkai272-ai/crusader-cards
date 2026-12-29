@@ -1,3 +1,29 @@
+function frame(c){
+ const [bright,mid,deep]=c.kind==='技能'?['#97c6c6','#396b79','#173442']:c.kind==='能力'?['#bda1d2','#765587','#362943']:['#f39466','#b83b2d','#681921']
+ const id='frame'+(++frameSerial)
+ const band=({罕见:'#73c5ea',稀有:'#ffc34b',特殊:'#cb9bea'})[c.rarity]||'#e7d5b1'
+ return `<svg aria-hidden="true" class="frame" viewBox="0 0 240 334" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <linearGradient id="${id}rim" x2=".2" y2="1"><stop stop-color="#fff6c9"/><stop offset=".22" stop-color="#a06432"/><stop offset=".47" stop-color="#f6d691"/><stop offset=".76" stop-color="#936036"/><stop offset="1" stop-color="#efbe73"/></linearGradient>
+ <linearGradient id="${id}band" x2="0" y2="1"><stop stop-color="${bright}"/><stop offset=".22" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
+ <path id="${id}ribbon" d="M19 23 Q120 -4 221 23 L218 35 226 51 Q120 30 14 51 L22 35Z"/>
+ <g id="${id}corner" fill="none" stroke="url(#${id}rim)" stroke-width="2"><path d="M9 273v30q0 21 23 21h24m-39-39q0 25 34 30H28q-11 0-11-12z"/><path d="M10 283l6-16 6 16-6 13z" fill="${band}"/></g>
+ </defs>
+ <path fill="none" stroke="${deep}" stroke-width="7" d="M15 46h210v148H15z"/>
+ <path d="M12 189 Q120 180 228 189L221 316 Q120 331 19 316Z" fill="#f5e5be" stroke="#613818" stroke-width="3"/>
+ <path d="M23 210v93l11 9h172l11-9v-93" fill="none" stroke="#bb9659" stroke-width="1.4"/>
+ <g stroke-linejoin="round" stroke="#492619" stroke-width="2.6">
+ <path d="M10 180l30 9 80-11 80 11 30-9-6 21-104 6-104-6z" fill="url(#${id}rim)"/>
+ <path d="M65 178h110l11 14-12 13H66l-12-13z" fill="${band}"/>
+ <path d="M72 181h96l10 11-8 10H70l-8-10z" fill="url(#${id}band)" stroke-width="1"/>
+ <use href="#${id}ribbon" stroke-width="9"/>
+ <use href="#${id}ribbon" stroke="url(#${id}rim)" stroke-width="5" fill="url(#${id}band)"/>
+ </g>
+ <use href="#${id}corner"/><use href="#${id}corner" transform="translate(240) scale(-1 1)"/>
+ <path d="M80 323h80m-51 0 11-8 11 8-11 7z" stroke="#75451f" fill="${band}" stroke-width="2"/>
+ </svg>`
+}
+let frameSerial=0
 const $=s=>document.querySelector(s), panel=$('#panel'), dialog=$('dialog'), content=$('#content')
 const api='https://jshofaelteeqrdmjzmic.supabase.co/rest/v1/',apikey='sb_publishable_npYnC3ooKR4LtlYfQIGxfQ_4YEnYo0z'
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -11,7 +37,6 @@ const starter=[
 ['防御','技能','获得 5 点格挡。','',5]
 ].map(([title,kind,body,plus,count],art)=>({title,kind,body,plus,count,art,cost:1,rarity:'初始',tags:[]}))
 const rarities=['普通','罕见','稀有','特殊'],kinds=['攻击','技能','能力','状态','诅咒']
-const traits='赤诚 绝对赤诚 染罪 获罪 赎罪 罪印 授剑 授盾 禁忌 铸造 圣器 佩剑 持盾 消耗 保留 固有 虚无 重放 不可打出 易伤 虚弱 脆弱 力量 敏捷'.split(' ')
 let cards=[], chosen=true, key=sessionStorage.admin||'',last='',seq=0,timer
 function toast(s){
  const el=$('#toast');(dialog.open?dialog:document.body).append(el);el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)
@@ -21,12 +46,12 @@ function openPanel(html){
 }
 $('#close').onclick=()=>dialog.close()
 function card(c,idx){
- const bg=c.art!=null?`background-image:url(cards.jpg);background-position:${c.art%2*100}% ${c.art>1?100:0}%`:`background-color:#${c.hue.toString(16).padStart(6,'0')}`
+ const bg=c.art!=null?`background-image:url(cards.jpg);background-position:${c.art%2?91:9}% ${c.art>1?100:0}%`:`background-color:#${c.hue.toString(16).padStart(6,'0')}`
  const tag=idx==null?'div':'button'
- return `<${tag} class="card" data-card="${idx}"><span class="cost">${esc(c.cost)}</span><span class="title">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)} · ${esc(c.rarity)}</span><span class="copy"><span>${esc(c.body).replace(/赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
+ return `<${tag} class="card" data-kind="${esc(c.kind)}" data-card="${idx}">${frame(c)}<span class="cost">${esc(c.cost)}</span><span class="title" style="font-size:${Math.min(8.7,70/Math.max(1,c.title.length))}cqw">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)}</span><span class="copy"><span>${esc(c.body).replace(/赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
 }
 function grid(list){
- return '<div class="grid">'+list.map(c=>`<div class="item">${card(c,c.id||c.art)}<span class="meta">${c.count?'× '+c.count:'创作者 · '+esc(c.author)}</span>${key&&c.id?`<button class="outline" data-pick="${c.id}">${c.picked?'撤回选定':'选定'}</button>`:''}</div>`).join('')+'</div>'
+ return '<div class="grid">'+list.map(c=>`<div class="item">${card(c,c.id||c.art)}<span class="meta">${c.count?'× '+c.count:esc(c.rarity)+'　·　'+esc(c.author)}</span>${key&&c.id?`<button class="outline" data-pick="${c.id}">${c.picked?'撤回选定':'选定'}</button>`:''}</div>`).join('')+'</div>'
 }
 function render(){
  $('#admin').innerHTML=user+(key?'退出管理':'管理员登录')
@@ -74,7 +99,7 @@ content.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  const id=b.dataset.pick||b.dataset.card,c=cards.find(x=>x.id===id)||starter[id]
  if(b.dataset.pick)return change('pick',c)
- openPanel(`<h2>${esc(c.title)}</h2><div class="split"><div><p>${c.count?'初始卡组 × '+c.count:'创作者 · '+esc(c.author)+(c.rev>1?'　编辑 · '+esc(c.editor):'')}</p><b>${esc(c.tags.join(' · '))}</b><p>${esc(c.body)}</p>${c.plus?'<b>升级后</b><p>'+esc(c.plus)+'</p>':''}<div class="actions"></div></div><div class="preview">${card(c)}</div></div>`)
+ openPanel(`<h2>${esc(c.title)}</h2><div class="split"><div><p>${c.count?'初始卡组 × '+c.count:esc(c.rarity)+'　·　'+esc(c.author)+(c.rev>1?'　编辑 · '+esc(c.editor):'')}</p><b>${esc(c.tags.join(' · '))}</b><p>${esc(c.body)}</p>${c.plus?'<b>升级后</b><p>'+esc(c.plus)+'</p>':''}<div class="actions"></div></div><div class="preview">${card(c)}</div></div>`)
  function action(label,fn){const a=document.createElement('button');a.className='outline';a.textContent=label;a.onclick=fn;$('.actions').append(a)}
  if(c.id&&(!c.picked||key))action('编辑卡牌',()=>edit(c))
  if(key&&c.id){action(c.picked?'撤回选定':'选定',()=>change('pick',c));action('移除',()=>{if(confirm('确定从卡池移除这张牌？'))change('remove',c)})}
@@ -91,23 +116,21 @@ function edit(c={}){
  openPanel(`<h2>${c.id?'编辑':'新建'}卡牌</h2><div class="split"><form>
  <label>卡牌名<input name="title" maxlength="18" required value="${esc(c.title)}" placeholder="输入卡牌名称"></label>
  <div class="fields">${select('稀有度','rarity',rarities)+select('类型','kind',kinds)+select('费用','cost','1023456789X—'.split(''))}</div>
- 词条 <em>可多选</em><div class="tags">${traits.map(t=>`<label><input type="checkbox" name="tag" value="${t}" ${c.tags?.includes(t)?'checked':''}>${t}</label>`).join('')}</div>
- <input name="custom" aria-label="自定义词条" maxlength="100" placeholder="其他词条，用空格分隔" value="${esc(c.tags?.filter(x=>!traits.includes(x)).join(' '))}">
- <label>卡面描述<textarea name="body" rows="3" maxlength="500" required placeholder="写下打出这张牌时的效果…">${esc(c.body)}</textarea></label>
+ <label>卡面描述<textarea name="body" rows="3" maxlength="500" required placeholder="直接输入词条和效果，可换行…">${esc(c.body)}</textarea></label>
  <label>升级后（选填）<textarea name="plus" rows="2" maxlength="500">${esc(c.plus)}</textarea></label>
  <label>你的昵称<input name="editor" maxlength="20" required value="${esc(localStorage.nick)}" placeholder="公开署名，无需注册"></label>
  <button class="gold">${c.id?'保存修改':'提交到投稿池'}</button></form><div class="preview"></div></div>`)
  const form=$('form')
  function values(){
  const f=new FormData(form),v=Object.fromEntries(f)
- const tags=[...new Set([...f.getAll('tag'),...v.custom.split(/[\s,，、]+/)].filter(Boolean))]
- delete v.custom;delete v.tag
+ const tags=c.tags||[]
+
  return {...v,tags,hue,id:c.id,rev:c.rev}
  }
- form.oninput=()=>{const v=values();$('.preview').innerHTML=card({...v,title:v.title||'卡牌名',body:v.body||'卡面描述'})+'<p>'+esc(v.tags.join(' · '))+'</p>'}
+ form.oninput=()=>{const v=values();$('.preview').innerHTML=card({...v,title:v.title||'卡牌名',body:v.body||'卡面描述'})}
  form.oninput()
  form.onsubmit=e=>{e.preventDefault();const v=values()
- if(!v.title.trim()||!v.body.trim()||!v.editor.trim()||v.tags.length>30)return toast('请填写名称、描述和昵称，词条最多 30 个。')
+ if(!v.title.trim()||!v.body.trim()||!v.editor.trim())return toast('请填写名称、描述和昵称。')
  localStorage.nick=v.editor;change(c.id?'edit':'add',{...v,picked:c.picked})}
 }
 $('#guide').onclick=()=>run(async()=>{
@@ -129,3 +152,4 @@ $('#guide').onclick=()=>run(async()=>{
 render();refresh()
 setInterval(()=>{if(!document.hidden)refresh()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+

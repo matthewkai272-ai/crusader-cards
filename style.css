@@ -8,3 +8,50 @@ dialog{background:#1d1916;border:1px solid #906e44;border-radius:12px;color:inhe
 @media(max-width:930px){.grid{gap:14px}.title{font-size:17px}.card{padding:6px}.copy{font-size:14px}.cost{width:30px;height:30px;font-size:20px;line-height:26px}.split{grid-template-columns:1fr}.preview{position:static;width:min(260px,100%);margin:auto}.hero{background-position:60% 25%}}
 @media(max-width:790px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .wrap{padding:28px 0}.hero p{max-width:53%;font-size:13px}.hero{background-position:63% center}.wrap{width:92%}header span{display:none}header .row{height:57px}strong{font-size:19px}small{font-size:10px;letter-spacing:3px}small:after{display:none}h1{font-size:clamp(29px,7.7vw,42px)}nav{gap:16px;height:67px}nav button:not(.gold),nav .gold{font-size:14px;gap:4px}nav .gold{padding:0 11px}h2{font-size:20px;margin:23px 0 15px}.cost{left:3px;top:4px}.title{padding:0 14px 0 24px;line-height:32px;font-size:16px}.kind{font-size:12px;line-height:22px;width:86px}.copy{height:89px;font-size:13px}.grid{gap:10px}dialog{width:96%;max-width:96%;padding:15px}.tags label{padding:8px}.fields select{padding:9px 3px}.meta{font-size:12px}td{padding:4px;font-size:12px}nav svg{width:16px}}
 @media(max-width:365px){nav button svg{display:none}nav{gap:10px}.title{font-size:14px}}
+
+/* Light catalogue */
+body{color-scheme:light;background:#faf8f2;color:#312c27;--gold:#962e23;--line:#d8d1c4}
+header{background:#fffef9;border-color:var(--line)}
+header span,#admin,em,.meta,nav button:not(.gold),.empty{color:#71695e}
+.hero{position:relative;isolation:isolate;background:#f4efe4;border-color:#d6c7af;overflow:hidden}
+.hero:before,.hero:after{content:"";position:absolute;inset:0;z-index:-1}
+.hero:before{background:url(hero.jpg) center 28%/cover;filter:saturate(.72) brightness(1.12)}
+.hero:after{background:linear-gradient(90deg,#f6f2e9 4%,#f6f2e9 26%,#f6f2e9ea 35%,#f6f2e900 64%)}
+.hero .wrap{padding:30px 0}
+h1{font-size:clamp(38px,4vw,58px);color:#332921;text-shadow:none}
+.hero p{color:#49392a;text-shadow:none;max-width:min(39%,410px);margin-bottom:16px}
+#guide,.outline{background:#fffdf7b8;border-color:#baac94;color:#5c402c}
+#guide:hover,.outline:hover{background:#fff8e6;border-color:#a77949}
+.gold{background:#9a3328;border-color:#81271f;color:#fffaf4;box-shadow:none}
+nav{height:73px}nav button:not(.gold):hover,#admin:hover{color:var(--gold)}
+dialog{background:#fffcf5;border-color:#cabda6;color:#342b23}
+dialog p,li{color:#494237}#close,tr:first-child{background:#efe7d8}
+input,select,textarea{background:white;border-color:#cfc4b1}
+td{border-color:#d8cdbb}.empty{background:#f5f1e8}
+.grid{gap:clamp(12px,3.5vw,56px);padding:0 1.4%}
+.item,.preview{container-type:inline-size}
+.card,.card:hover{display:block;position:relative;aspect-ratio:240/334;width:100%;padding:0;color:white;
+ border:0;border-radius:10% 10% 9% 9%;background:none;box-shadow:none;isolation:isolate;filter:drop-shadow(0 4px 3px #4d331f40)}
+.card:before{content:"";position:absolute;inset:5% 2% 1% 2%;border-radius:8% 8% 7% 7%;background:linear-gradient(120deg,#ce5c37,#811e1b 48%,#b74327);box-shadow:0 0 0 1.2cqw #49251d,inset 0 0 0 1.1cqw #e6ba77,inset 0 0 0 2cqw #602d21}
+.card[data-kind=技能]:before{background:linear-gradient(120deg,#8eafb0,#264c58,#3a697a)}
+.card[data-kind=能力]:before{background:#755583}
+.art{position:absolute;inset:11% 6% 42%;aspect-ratio:auto;background-size:auto 202%;border:0;box-shadow:inset 0 0 4cqw #28180da8}
+.frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.title,.cost,.kind,.copy{position:absolute;display:flex;justify-content:center;align-items:center;margin:0;border:none;background:none;box-shadow:none;width:auto;height:auto;padding:0;font-weight:800}
+.title,.kind,.cost{color:#fffbeb;text-shadow:0 .65cqw .4cqw #29140f,0 0 1cqw #3c1b11;line-height:1.12}
+.title{inset:2.5% 12% 86.8% 16%;letter-spacing:.03em;font-family:"Microsoft YaHei",sans-serif}
+.kind{inset:53% 28% 38%;font-size:6.8cqw;letter-spacing:.15em}
+.cost{inset:0 auto auto -2%;width:21%;aspect-ratio:1;border-radius:50%;font:900 14cqw/1 Georgia;background:radial-gradient(ellipse at 30% 18%,#fff6cc 0%,#f68e64 9%,#c4291b 40%,#6b0d10 72%,#ee7344);box-shadow:inset 0 0 0 1cqw #fff4be,inset 0 0 0 1.8cqw #aa633a,0 0 0 1cqw #532912,1cqw 1cqw 2cqw #361809a6}
+.copy{inset:63% 11% 9%;font:600 6.8cqw/1.42 "Microsoft YaHei",sans-serif;color:#382b20}
+.copy span{-webkit-line-clamp:4}
+.meta{margin-top:12px;font-size:15px}
+@media(max-width:790px){
+.hero:before{background-position:64% 25%}
+.hero:after{background:linear-gradient(90deg,#f6f2e9 2%,#f6f2e9ec 32%,#f6f2e900 66%)}
+.hero .wrap{padding:24px 0}
+.hero p{max-width:46%;font-size:13px}
+h1{font-size:clamp(27px,7vw,42px)}
+.grid{gap:13px 5%;padding:0 2%}
+.meta{font-size:13px}
+}
+.art{z-index:0}.frame{z-index:1}.title,.kind,.copy{z-index:2}.cost{z-index:3}.card{overflow:visible}

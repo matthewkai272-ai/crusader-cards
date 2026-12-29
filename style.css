@@ -67,3 +67,29 @@ summary{cursor:pointer;color:var(--gold);padding:14px 0;font-weight:bold;overflo
 #link{margin-top:16px}
 .maker>div:first-child,.related>div:first-child{min-width:0}
 @media(max-width:930px){.maker .preview{width:min(190px,85%)}.maker{gap:5px}.related{gap:8px}details .maker{padding-bottom:18px}}
+
+/* Rarity is consistent across types, previews and linked cards. */
+.card[data-rarity="普通"]{
+ --shine:#fff;--metal:#e5e9eb;--edge:#85909a;--light:#b0bac2;--tone:#646d75;--shade:#30373d;--paper:#f2f1ed;
+}
+.card[data-rarity="罕见"]{
+ --shine:#efffff;--metal:#75daff;--edge:#177acb;--light:#54beff;--tone:#1167bd;--shade:#092b64;--paper:#e2f3ff;
+}
+.card[data-rarity="稀有"]{
+ --shine:#fffde3;--metal:#ffdc4b;--edge:#d48806;--light:#fff795;--tone:#ffcb27;--shade:#7c4003;--paper:#fff0bb;
+}
+.card[data-rarity="特殊"]{
+ --shine:#fff0ff;--metal:#e7b8ff;--edge:#8f52b4;--light:#c997e9;--tone:#784296;--shade:#411f60;--paper:#f6ecfc;
+}
+.card[data-rarity]:not([data-rarity="初始"]):before{
+ background:linear-gradient(135deg,var(--light),var(--tone) 35%,var(--edge) 60%,var(--metal));
+ box-shadow:0 0 0 1.1cqw var(--shade),inset 0 0 0 1.2cqw var(--metal),inset 0 0 0 2cqw var(--edge)
+}
+.rank{position:absolute;z-index:2;right:6%;top:16%;padding:.7cqw 3cqw 1cqw 4cqw;
+ font:700 max(11px,5.3cqw)/1.45 "Microsoft YaHei",sans-serif;letter-spacing:.08em;
+ color:white;background:var(--shade);border-block:1px solid var(--metal);
+ clip-path:polygon(0 0,100% 0,100% 100%,0 100%,11% 50%)}
+.card[data-rarity="稀有"] :is(.kind,.title,.rank){color:#4c2603;text-shadow:0 .5cqw .4cqw #fff7ac80}
+.card[data-rarity="稀有"] .rank{background:#ffda43;border-color:#895009}
+.card[data-rarity="稀有"] .copy b{color:#82350a}
+.card[data-rarity="罕见"] .copy b{color:#124f97}

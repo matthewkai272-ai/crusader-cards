@@ -1,26 +1,25 @@
 function frame(c){
  const [bright,mid,deep]=c.kind==='技能'?['#97c6c6','#396b79','#173442']:c.kind==='能力'?['#bda1d2','#765587','#362943']:['#f39466','#b83b2d','#681921']
  const id='frame'+(++frameSerial)
- const band=({罕见:'#73c5ea',稀有:'#ffc34b',特殊:'#cb9bea'})[c.rarity]||'#e7d5b1'
  return `<svg aria-hidden="true" class="frame" viewBox="0 0 240 334" xmlns="http://www.w3.org/2000/svg">
  <defs>
- <linearGradient id="${id}rim" x2=".2" y2="1"><stop stop-color="#fff6c9"/><stop offset=".22" stop-color="#a06432"/><stop offset=".47" stop-color="#f6d691"/><stop offset=".76" stop-color="#936036"/><stop offset="1" stop-color="#efbe73"/></linearGradient>
- <linearGradient id="${id}band" x2="0" y2="1"><stop stop-color="${bright}"/><stop offset=".22" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
+ <linearGradient id="${id}rim" x2=".2" y2="1"><stop stop-color="var(--shine,#fff6c9)"/><stop offset=".22" stop-color="var(--edge,#a06432)"/><stop offset=".47" stop-color="var(--metal,#f6d691)"/><stop offset=".76" stop-color="var(--edge,#936036)"/><stop offset="1" stop-color="var(--metal,#efbe73)"/></linearGradient>
+ <linearGradient id="${id}band" x2="0" y2="1"><stop stop-color="var(--light,${bright})"/><stop offset=".22" stop-color="var(--tone,${mid})"/><stop offset="1" stop-color="var(--shade,${deep})"/></linearGradient>
  <path id="${id}ribbon" d="M19 23 Q120 -4 221 23 L218 35 226 51 Q120 30 14 51 L22 35Z"/>
- <g id="${id}corner" fill="none" stroke="url(#${id}rim)" stroke-width="2"><path d="M9 273v30q0 21 23 21h24m-39-39q0 25 34 30H28q-11 0-11-12z"/><path d="M10 283l6-16 6 16-6 13z" fill="${band}"/></g>
+ <g id="${id}corner" fill="none" stroke="url(#${id}rim)" stroke-width="2"><path d="M9 273v30q0 21 23 21h24m-39-39q0 25 34 30H28q-11 0-11-12z"/><path d="M10 283l6-16 6 16-6 13z" fill="var(--metal,#e7d5b1)"/></g>
  </defs>
- <path fill="none" stroke="${deep}" stroke-width="7" d="M15 46h210v148H15z"/>
- <path d="M12 189 Q120 180 228 189L221 316 Q120 331 19 316Z" fill="#f5e5be" stroke="#613818" stroke-width="3"/>
- <path d="M23 210v93l11 9h172l11-9v-93" fill="none" stroke="#bb9659" stroke-width="1.4"/>
- <g stroke-linejoin="round" stroke="#492619" stroke-width="2.6">
+ <path fill="none" stroke="var(--shade,${deep})" stroke-width="7" d="M15 46h210v148H15z"/>
+ <path d="M12 189 Q120 180 228 189L221 316 Q120 331 19 316Z" fill="var(--paper,#f5e5be)" stroke="var(--shade,#613818)" stroke-width="3"/>
+ <path d="M23 210v93l11 9h172l11-9v-93" fill="none" stroke="var(--edge,#bb9659)" stroke-width="1.4"/>
+ <g stroke-linejoin="round" stroke="var(--shade,#492619)" stroke-width="2.6">
  <path d="M10 180l30 9 80-11 80 11 30-9-6 21-104 6-104-6z" fill="url(#${id}rim)"/>
- <path d="M65 178h110l11 14-12 13H66l-12-13z" fill="${band}"/>
+ <path d="M65 178h110l11 14-12 13H66l-12-13z" fill="var(--metal,#e7d5b1)"/>
  <path d="M72 181h96l10 11-8 10H70l-8-10z" fill="url(#${id}band)" stroke-width="1"/>
  <use href="#${id}ribbon" stroke-width="9"/>
  <use href="#${id}ribbon" stroke="url(#${id}rim)" stroke-width="5" fill="url(#${id}band)"/>
  </g>
  <use href="#${id}corner"/><use href="#${id}corner" transform="translate(240) scale(-1 1)"/>
- <path d="M80 323h80m-51 0 11-8 11 8-11 7z" stroke="#75451f" fill="${band}" stroke-width="2"/>
+ <path d="M80 323h80m-51 0 11-8 11 8-11 7z" stroke="var(--shade,#75451f)" fill="var(--metal,#e7d5b1)" stroke-width="2"/>
  </svg>`
 }
 let frameSerial=0
@@ -48,7 +47,7 @@ $('#close').onclick=()=>dialog.close()
 function card(c,idx){
  const bg=c.art!=null?`background-image:url(cards.jpg);background-position:${c.art%2?91:9}% ${c.art>1?100:0}%`:`background-color:#${c.hue.toString(16).padStart(6,'0')}`
  const tag=idx==null?'div':'button'
- return `<${tag} class="card" data-kind="${esc(c.kind)}" data-card="${idx}">${frame(c)}<span class="cost">${esc(c.cost)}</span><span class="title" style="font-size:${Math.min(8.7,70/Math.max(1,c.title.length))}cqw">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)}</span><span class="copy"><span>${esc(c.body).replace(/赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
+ return `<${tag} class="card" data-rarity="${esc(c.rarity)}" data-kind="${esc(c.kind)}" data-card="${idx}">${frame(c)}<span class="cost">${esc(c.cost)}</span><span class="title" style="font-size:${Math.min(8.7,70/Math.max(1,c.title.length))}cqw">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)}</span>${c.rarity==="初始"?"":`<span class="rank">${esc(c.rarity)}</span>`}<span class="copy"><span>${esc(c.body).replace(/赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
 }
 function grid(list){
  return '<div class="grid">'+list.map(c=>`<div class="item">${card(c,c.id||c.art)}<span class="meta">${c.count?'× '+c.count:esc(c.rarity)+'　·　'+esc(c.author)}</span>${key&&c.id?`<button class="outline" data-pick="${c.id}">${c.picked?'撤回选定':'选定'}</button>`:''}</div>`).join('')+'</div>'

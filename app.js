@@ -1,0 +1,131 @@
+const $=s=>document.querySelector(s), panel=$('#panel'), dialog=$('dialog'), content=$('#content')
+const api='https://jshofaelteeqrdmjzmic.supabase.co/rest/v1/',apikey='sb_publishable_npYnC3ooKR4LtlYfQIGxfQ_4YEnYo0z'
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const icon=p=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${p}"/></svg>`
+const user=icon('M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0')
+for(let [id,p] of Object.entries({add:'M12 4v16M4 12h16',guide:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',chosen:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',pool:'M7 3h13v16H7zM4 6v16h13'}))$('#'+id).insertAdjacentHTML('afterbegin',icon(p))
+const starter=[
+['骑士冲锋','攻击','造成 8 点伤害。\n赤诚：再造成 8 点伤害。','造成 10 点伤害。赤诚：再造成 10 点伤害。',1],
+['淬火','技能','抽 1 张牌。铸造 1 次。\n消耗。','抽 2 张牌。铸造 1 次。消耗。',1],
+['打击','攻击','造成 6 点伤害。','',5],
+['防御','技能','获得 5 点格挡。','',5]
+].map(([title,kind,body,plus,count],art)=>({title,kind,body,plus,count,art,cost:1,rarity:'初始',tags:[]}))
+const rarities=['普通','罕见','稀有','特殊'],kinds=['攻击','技能','能力','状态','诅咒']
+const traits='赤诚 绝对赤诚 染罪 获罪 赎罪 罪印 授剑 授盾 禁忌 铸造 圣器 佩剑 持盾 消耗 保留 固有 虚无 重放 不可打出 易伤 虚弱 脆弱 力量 敏捷'.split(' ')
+let cards=[], chosen=true, key=sessionStorage.admin||'',last='',seq=0,timer
+function toast(s){
+ const el=$('#toast');(dialog.open?dialog:document.body).append(el);el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)
+}
+function openPanel(html){
+ panel.innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0
+}
+$('#close').onclick=()=>dialog.close()
+function card(c,idx){
+ const bg=c.art!=null?`background-image:url(cards.jpg);background-position:${c.art%2*100}% ${c.art>1?100:0}%`:`background-color:#${c.hue.toString(16).padStart(6,'0')}`
+ const tag=idx==null?'div':'button'
+ return `<${tag} class="card" data-card="${idx}"><span class="cost">${esc(c.cost)}</span><span class="title">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)} · ${esc(c.rarity)}</span><span class="copy"><span>${esc(c.body).replace(/赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
+}
+function grid(list){
+ return '<div class="grid">'+list.map(c=>`<div class="item">${card(c,c.id||c.art)}<span class="meta">${c.count?'× '+c.count:'创作者 · '+esc(c.author)}</span>${key&&c.id?`<button class="outline" data-pick="${c.id}">${c.picked?'撤回选定':'选定'}</button>`:''}</div>`).join('')+'</div>'
+}
+function render(){
+ $('#admin').innerHTML=user+(key?'退出管理':'管理员登录')
+ $('#chosen').classList.toggle('active',chosen);$('#pool').classList.toggle('active',!chosen)
+ const list=cards.filter(c=>c.picked===chosen)
+ content.innerHTML=chosen?'<h2>初始卡牌 <em>4 种　共 12 张</em></h2>'+grid(starter)+'<h2>已选定卡牌 <em>'+list.length+' 张</em></h2>'+rarities.map(r=>{const group=list.filter(c=>c.rarity===r);return group.length?'<h3>'+r+'</h3>'+grid(group):''}).join(''):'<h2>待选投稿 <em>'+list.length+' 张</em></h2>'+grid(list)
+ if(!list.length)content.innerHTML+='<div class="empty">'+(!last?'正在读取卡池…':chosen?'尚未选定卡牌':'还没有投稿，来设计第一张牌吧。')+'</div>'
+}
+$('#chosen').onclick=()=>{chosen=true;render();refresh()}
+$('#pool').onclick=()=>{chosen=false;render();refresh()}
+async function refresh(){
+ const ticket=++seq
+ try{
+ let rows=[]
+ for(let i=0;;i+=500){
+ const r=await fetch(api+'cards?order=created.desc,id&limit=500&offset='+i,{headers:{apikey},signal:AbortSignal.timeout(10000)})
+ if(!r.ok)throw Error()
+ const page=await r.json();rows.push(...page);if(page.length<500)break
+ }
+ if(ticket!==seq)return
+ $('#error').textContent=''
+ const next=JSON.stringify(rows)
+ if(next!==last){last=next;cards=rows;render()}
+ }catch{if(ticket===seq)$('#error').textContent='卡池连接中断，正在自动重试…'}
+}
+async function send(op,d,k=key){
+ const r=await fetch(api+'rpc/card_action',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({op,d,k}),signal:AbortSignal.timeout(15000)})
+ const data=await r.json()
+ if(!r.ok)throw Error(({conflict:'卡牌已更新，请复制修改内容并重新打开。',denied:'权限不足，请重新登录。'})[data.message]||'提交失败，请检查填写内容和词条长度。')
+ return data
+}
+let busy=false
+async function run(fn){
+ if(busy)return
+ busy=true;try{await fn()}catch(err){toast(err.message||'连接失败，请稍后重试。')}finally{busy=false}
+}
+function change(op,c){
+ run(async()=>{
+ await send(op,c);dialog.close()
+ chosen=op==='pick'?!c.picked:!!c.picked
+ await refresh();render();toast(op==='pick'?(chosen?'已选定':'已退回投稿池'):op==='remove'?'已移除':'已保存')
+ })
+}
+content.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ const id=b.dataset.pick||b.dataset.card,c=cards.find(x=>x.id===id)||starter[id]
+ if(b.dataset.pick)return change('pick',c)
+ openPanel(`<h2>${esc(c.title)}</h2><div class="split"><div><p>${c.count?'初始卡组 × '+c.count:'创作者 · '+esc(c.author)+(c.rev>1?'　编辑 · '+esc(c.editor):'')}</p><b>${esc(c.tags.join(' · '))}</b><p>${esc(c.body)}</p>${c.plus?'<b>升级后</b><p>'+esc(c.plus)+'</p>':''}<div class="actions"></div></div><div class="preview">${card(c)}</div></div>`)
+ function action(label,fn){const a=document.createElement('button');a.className='outline';a.textContent=label;a.onclick=fn;$('.actions').append(a)}
+ if(c.id&&(!c.picked||key))action('编辑卡牌',()=>edit(c))
+ if(key&&c.id){action(c.picked?'撤回选定':'选定',()=>change('pick',c));action('移除',()=>{if(confirm('确定从卡池移除这张牌？'))change('remove',c)})}
+}
+$('#admin').onclick=()=>{
+ if(key){key='';delete sessionStorage.admin;render();return}
+ openPanel('<h2>管理员登录</h2><form>管理员口令<input type="password" autocomplete="current-password" required><button class="gold">登录</button></form>')
+ $('form').onsubmit=e=>{e.preventDefault();const p=$('form input').value.trim();run(async()=>{if(!await send('login',{},p))throw Error('口令不正确');sessionStorage.admin=key=p;dialog.close();render();toast('已进入管理模式')})}
+}
+$('#add').onclick=()=>edit()
+function edit(c={}){
+ const hue=c.hue??Math.floor(Math.random()*16777216)
+ const select=(title,name,opts)=>`<label>${title}<select name="${name}">${opts.map(x=>`<option ${x===c[name]?'selected':''}>${x}</option>`).join('')}</select></label>`
+ openPanel(`<h2>${c.id?'编辑':'新建'}卡牌</h2><div class="split"><form>
+ <label>卡牌名<input name="title" maxlength="18" required value="${esc(c.title)}" placeholder="输入卡牌名称"></label>
+ <div class="fields">${select('稀有度','rarity',rarities)+select('类型','kind',kinds)+select('费用','cost','1023456789X—'.split(''))}</div>
+ 词条 <em>可多选</em><div class="tags">${traits.map(t=>`<label><input type="checkbox" name="tag" value="${t}" ${c.tags?.includes(t)?'checked':''}>${t}</label>`).join('')}</div>
+ <input name="custom" aria-label="自定义词条" maxlength="100" placeholder="其他词条，用空格分隔" value="${esc(c.tags?.filter(x=>!traits.includes(x)).join(' '))}">
+ <label>卡面描述<textarea name="body" rows="3" maxlength="500" required placeholder="写下打出这张牌时的效果…">${esc(c.body)}</textarea></label>
+ <label>升级后（选填）<textarea name="plus" rows="2" maxlength="500">${esc(c.plus)}</textarea></label>
+ <label>你的昵称<input name="editor" maxlength="20" required value="${esc(localStorage.nick)}" placeholder="公开署名，无需注册"></label>
+ <button class="gold">${c.id?'保存修改':'提交到投稿池'}</button></form><div class="preview"></div></div>`)
+ const form=$('form')
+ function values(){
+ const f=new FormData(form),v=Object.fromEntries(f)
+ const tags=[...new Set([...f.getAll('tag'),...v.custom.split(/[\s,，、]+/)].filter(Boolean))]
+ delete v.custom;delete v.tag
+ return {...v,tags,hue,id:c.id,rev:c.rev}
+ }
+ form.oninput=()=>{const v=values();$('.preview').innerHTML=card({...v,title:v.title||'卡牌名',body:v.body||'卡面描述'})+'<p>'+esc(v.tags.join(' · '))+'</p>'}
+ form.oninput()
+ form.onsubmit=e=>{e.preventDefault();const v=values()
+ if(!v.title.trim()||!v.body.trim()||!v.editor.trim()||v.tags.length>30)return toast('请填写名称、描述和昵称，词条最多 30 个。')
+ localStorage.nick=v.editor;change(c.id?'edit':'add',{...v,picked:c.picked})}
+}
+$('#guide').onclick=()=>run(async()=>{
+ const r=await fetch('./rules.md');if(!r.ok)throw Error('玩法加载失败，请重试')
+ const lines=esc(await r.text()).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\r?\n/)
+ let html='',table=false
+ for(let l of [...lines,'']){
+ if(l.startsWith('|')){
+ if(!table)html+='<article><table>'
+ table=true;if(!l.includes('---'))html+='<tr><td>'+l.slice(1,-1).split('|').join('</td><td>')+'</td></tr>';continue
+ }
+ if(table){html+='</table></article>';table=false}
+ if(!l)continue
+ const t=l.startsWith('###')?'h3':l.startsWith('#')?'h2':'p'
+ html+='<'+t+'>'+l.replace(/^#+ /,'').replace(/^- /,'◆ ')+'</'+t+'>'
+ }
+ openPanel(html)
+})
+render();refresh()
+setInterval(()=>{if(!document.hidden)refresh()},12000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})

@@ -29,12 +29,18 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const icon=p=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${p}"/></svg>`
 const user=icon('M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0')
 for(let [id,p] of Object.entries({add:'M12 4v16M4 12h16',guide:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',chosen:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',pool:'M7 3h13v16H7zM4 6v16h13'}))$('#'+id).insertAdjacentHTML('afterbegin',icon(p))
+function swordText(n){
+ return '造成 '+n+' 点伤害。\n若本回合打出的上一张牌\n是打击，则获罪并\n再造成 '+n+' 点伤害。'
+}
+function oathText(n){
+ return '无法打出。保留。\n在手中时，每回合首次打出\n防御，额外获得 '+n+' 点格挡。\n在手中时，获罪则消耗此牌。'
+}
 const starter=[
-['骑士冲锋','攻击','造成 8 点伤害。\n赤诚：再造成 8 点伤害。','造成 10 点伤害。赤诚：再造成 10 点伤害。',1],
-['淬火','技能','抽 1 张牌。铸造 1 次。\n消耗。','抽 2 张牌。铸造 1 次。消耗。',1],
-['打击','攻击','造成 6 点伤害。','',5],
-['防御','技能','获得 5 点格挡。','',5]
-].map(([title,kind,body,plus,count],art)=>({title,kind,body,plus,count,art,cost:1,rarity:'初始',tags:[]}))
+ {title:'征伐之剑',kind:'攻击',body:swordText(8),plus:swordText(11),count:1,cost:1,hue:0x79352d},
+ {title:'朴素誓言',kind:'技能',body:oathText(3),plus:oathText(4),count:1,cost:'—',hue:0x385962,tags:['团规']},
+ {title:'打击',kind:'攻击',body:'造成 6 点伤害。',count:5,cost:1,art:2},
+ {title:'防御',kind:'技能',body:'获得 5 点格挡。',count:5,cost:1,art:3}
+].map((c,starterIndex)=>({rarity:'初始',tags:[],plus:'',starterIndex,...c}))
 const rarities=['普通','罕见','稀有','特殊'],kinds=['攻击','技能','能力','状态','诅咒']
 let cards=[], chosen=true, key=sessionStorage.admin||'',last='',seq=0,timer
 function toast(s){
@@ -47,10 +53,10 @@ $('#close').onclick=()=>dialog.close()
 function card(c,idx){
  const bg=c.art!=null?`background-image:url(cards.jpg);background-position:${c.art%2?91:9}% ${c.art>1?100:0}%`:`background-color:#${c.hue.toString(16).padStart(6,'0')}`
  const tag=idx==null?'div':'button'
- return `<${tag} class="card" data-rarity="${esc(c.rarity)}" data-kind="${esc(c.kind)}" data-card="${idx}">${frame(c)}<span class="cost">${esc(c.cost)}</span><span class="title" style="font-size:${Math.min(8.7,70/Math.max(1,c.title.length))}cqw">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)}</span><span class="copy"><span>${esc(c.body).replace(/赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
+ return `<${tag} class="card" data-rarity="${esc(c.rarity)}" data-kind="${esc(c.kind)}" data-card="${idx}">${frame(c)}<span class="cost">${esc(c.cost)}</span><span class="title" style="font-size:${Math.min(8.7,70/Math.max(1,c.title.length))}cqw">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)}</span><span class="copy"${c.starterIndex<2?' style="font-size:5.45cqw;line-height:1.4"':''}><span>${esc(c.body).replace(/无法打出|赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
 }
 function grid(list){
- return '<div class="grid">'+list.map(c=>`<div class="item">${card(c,c.id||c.art)}<span class="meta">${c.count?'× '+c.count:esc(c.rarity)+'　·　'+esc(c.author)}</span>${key&&c.id?`<button class="outline" data-pick="${c.id}">${c.picked?'撤回选定':'选定'}</button>`:''}</div>`).join('')+'</div>'
+ return '<div class="grid">'+list.map(c=>`<div class="item">${card(c,c.id??c.starterIndex)}<span class="meta">${c.count?'× '+c.count:esc(c.rarity)+'　·　'+esc(c.author)}</span>${key&&c.id?`<button class="outline" data-pick="${c.id}">${c.picked?'撤回选定':'选定'}</button>`:''}</div>`).join('')+'</div>'
 }
 function render(){
  $('#admin').innerHTML=user+(key?'退出管理':'管理员登录')
@@ -264,7 +270,7 @@ function openGuide(forge=false){return run(async()=>{
  offline=!row;revision=row?.revision||0
  book=row?.chapters
  if(!book){
- const r=await fetch('./rules.md?v=8')
+ const r=await fetch('./rules.md?v=10')
  if(!r.ok)throw Error('玩法加载失败，请重试')
  book=splitRules(await r.text())
  }

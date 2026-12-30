@@ -206,11 +206,17 @@ function ruleText(text){
  return html||'<p>内容待补充</p>'
 }
 let book=[],revision=0,offline=false
+function chapterContent(x){
+ const url='https://matthewkai272-ai.github.io/crusader-cards/forge.html'
+ if(!x.body.includes(url)&&x.title.trim()!=='铸造与圣器')return ruleText(x.body)
+ const body=x.body.replaceAll(url,'').replace('查看完整规则与示例（V3.2）','').trim()
+ return ruleText(body)+'<a class="forge-link" href="'+url+'" target="_blank" rel="noopener" style="display:flex;justify-content:center;align-items:center;padding:14px 10px;margin:20px 0 8px;color:#fff9e9;background:#942f23;border-radius:6px;text-decoration:none;font-size:17px;font-weight:bold">查看完整规则与示例（V3.2） ↗</a>'
+}
 function showBook(active=-1){
  openPanel('<section class="book"><h2>玩法说明</h2>'+
  (offline?'<p>暂时无法同步，以下为原始版本。</p>':'')+
  book.map((x,i)=>`<details name="rules" ${i===active?'open':''}><summary><span>${String(i+1).padStart(2,'0')}</span>${esc(x.title)}</summary>
- <div class="chapter">${key&&!offline?'<button class="outline" data-edit="'+i+'">编辑本章</button>':''}${ruleText(x.body)}${x.title==="铸造与圣器"?'<p><a href="./forge.html" style="color:#912f21" target="_blank" rel="noopener">查看完整规则与示例（V3.2） ↗</a></p>':""}<button class="fold">收起本章 ↑</button></div></details>`).join('')+
+ <div class="chapter">${key&&!offline?'<button class="outline" data-edit="'+i+'">编辑本章</button>':''}${chapterContent(x)}<button class="fold">收起本章 ↑</button></div></details>`).join('')+
  (key&&!offline?'<div class="actions"><button class="outline" id="newRule">＋ 新增章节</button></div>':'')+'</section>')
  const boxes=[...panel.querySelectorAll('.book details')]
  boxes.forEach((box,i)=>{
@@ -247,7 +253,7 @@ function editRule(i){
  })
  }
 }
-$('#guide').onclick=()=>run(async()=>{
+function openGuide(forge=false){return run(async()=>{
  openPanel('<section class="book"><h2>玩法说明</h2><p>正在读取目录…</p></section>')
  const loading=panel.firstElementChild
  let row
@@ -262,11 +268,15 @@ $('#guide').onclick=()=>run(async()=>{
  if(!r.ok)throw Error('玩法加载失败，请重试')
  book=splitRules(await r.text())
  }
- if(dialog.open&&panel.contains(loading))showBook()
-})
+ if(dialog.open&&panel.contains(loading))showBook(forge?book.findIndex(x=>x.title.includes('铸造')):-1)
+})}
+$('#guide').onclick=()=>openGuide()
+if(location.hash==='#forge')openGuide(true)
 render();refresh()
 setInterval(()=>{if(!document.hidden)refresh()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+
+
 
 
 

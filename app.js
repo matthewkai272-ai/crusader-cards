@@ -182,25 +182,92 @@ function edit(c={}){
  change(c.id?'edit':'add',{...main,derived,editor,tags:c.tags||[],id:c.id,rev:c.rev,picked:c.picked})
  }
 }
-$('#guide').onclick=()=>run(async()=>{
- const r=await fetch('./rules.md');if(!r.ok)throw Error('玩法加载失败，请重试')
- const lines=esc(await r.text()).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\r?\n/)
+function splitRules(text){
+ return text.split(/^## /m).slice(1).map(section=>{
+ const [heading,...lines]=section.trim().split(/\r?\n/)
+ const title=heading.replace(/^[一二三四五六七八九十]+、/,'').replace('铸造体系（Forge）','铸造与圣器')
+ return {title,body:lines.join('\n').trim()}
+ })
+}
+function ruleText(text){
  let html='',table=false
- for(let l of [...lines,'']){
+ for(const l of [...esc(text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\r?\n/),'']){
  if(l.startsWith('|')){
  if(!table)html+='<article><table>'
- table=true;if(!l.includes('---'))html+='<tr><td>'+l.slice(1,-1).split('|').join('</td><td>')+'</td></tr>';continue
+ table=true
+ if(!/^\|[\s|:-]+$/.test(l))html+='<tr><td>'+l.slice(1).replace(/\|$/,'').split('|').join('</td><td>')+'</td></tr>'
+ continue
  }
  if(table){html+='</table></article>';table=false}
- if(!l)continue
- const t=l.startsWith('###')?'h3':l.startsWith('#')?'h2':'p'
- html+='<'+t+'>'+l.replace(/^#+ /,'').replace(/^- /,'◆ ')+'</'+t+'>'
+ if(!l.trim())continue
+ const t=l.startsWith('#')?'h3':'p'
+ html+='<'+t+'>'+l.replace(/^#+\s*/,'').replace(/^- /,'◆ ')+'</'+t+'>'
  }
- openPanel(html)
+ return html||'<p>内容待补充</p>'
+}
+let book=[],revision=0,offline=false
+function showBook(active=-1){
+ openPanel('<section class="book"><h2>玩法说明</h2>'+
+ (offline?'<p>暂时无法同步，以下为原始版本。</p>':'')+
+ book.map((x,i)=>`<details name="rules" ${i===active?'open':''}><summary><span>${String(i+1).padStart(2,'0')}</span>${esc(x.title)}</summary>
+ <div class="chapter">${key&&!offline?'<button class="outline" data-edit="'+i+'">编辑本章</button>':''}${ruleText(x.body)}<button class="fold">收起本章 ↑</button></div></details>`).join('')+
+ (key&&!offline?'<div class="actions"><button class="outline" id="newRule">＋ 新增章节</button></div>':'')+'</section>')
+ const boxes=[...panel.querySelectorAll('.book details')]
+ boxes.forEach((box,i)=>{
+ const scroll=()=>box.scrollIntoView({block:'nearest'})
+ box.ontoggle=()=>{if(box.open)box.querySelector('summary').scrollIntoView({block:'nearest'})}
+ box.querySelector('.fold').onclick=()=>{box.open=false;scroll()}
+ const btn=box.querySelector('[data-edit]')
+ if(btn)btn.onclick=()=>editRule(i)
+ })
+ if($('#newRule'))$('#newRule').onclick=()=>editRule(book.length)
+ if(boxes[active])boxes[active].scrollIntoView({block:'start'})
+}
+function editRule(i){
+ if(!key||offline)return
+ const x=book[i]||{title:'',body:''}
+ openPanel(`<form class="book"><h2>${book[i]?'编辑章节':'新增章节'}</h2>
+ <label>章节名称<input name="heading" maxlength="80" required value="${esc(x.title)}"></label>
+ <label>正文 <em>可从 Word 粘贴文字，用 ### 标记小标题</em><textarea rows="14" name="body" maxlength="100000">${esc(x.body)}</textarea></label>
+ <div class="actions"><button type="button" class="outline">取消</button><button class="gold">保存并公开</button></div></form>`)
+ const form=$('form.book')
+ form.querySelector('.outline').onclick=()=>showBook(i)
+ form.onsubmit=e=>{
+ e.preventDefault()
+ const title=form.elements.heading.value.trim(),body=form.elements.body.value
+ if(!title)return toast('请填写章节名称')
+ const entries=book.slice();entries[i]={title,body}
+ run(async()=>{
+ const r=await fetch(api+'rpc/save_rules',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({k:key,expected:revision,entries}),signal:AbortSignal.timeout(15000)})
+ const result=await r.json()
+ if(!r.ok)throw Error(({denied:'请重新登录管理员账号',conflict:'目录已更新，请复制内容并重新打开。'})[result.message]||'保存失败，请检查内容长度')
+ revision=result;book=entries
+ if(dialog.open&&panel.contains(form))showBook(i)
+ toast('玩法说明已保存')
+ })
+ }
+}
+$('#guide').onclick=()=>run(async()=>{
+ openPanel('<section class="book"><h2>玩法说明</h2><p>正在读取目录…</p></section>')
+ const loading=panel.firstElementChild
+ let row
+ try{
+ const r=await fetch(api+'rulebook?id=eq.1',{headers:{apikey},cache:'no-store',signal:AbortSignal.timeout(6500)})
+ if(r.ok)row=(await r.json())[0]
+ }catch{}
+ offline=!row;revision=row?.revision||0
+ book=row?.chapters
+ if(!book){
+ const r=await fetch('./rules.md')
+ if(!r.ok)throw Error('玩法加载失败，请重试')
+ book=splitRules(await r.text())
+ }
+ if(dialog.open&&panel.contains(loading))showBook()
 })
 render();refresh()
 setInterval(()=>{if(!document.hidden)refresh()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+
 
 
 

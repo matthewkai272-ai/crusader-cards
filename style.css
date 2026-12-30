@@ -88,3 +88,28 @@ summary{cursor:pointer;color:var(--gold);padding:14px 0;font-weight:bold;overflo
 .card[data-rarity="稀有"] :is(.kind,.title){color:#4c2603;text-shadow:0 .5cqw .4cqw #fff7ac80}
 .card[data-rarity="稀有"] .copy b{color:#82350a}
 .card[data-rarity="罕见"] .copy b{color:#124f97}
+.hero #guide{margin-top:12px;min-height:58px;gap:14px;padding:0 25px;font-size:21px;letter-spacing:2px;font-weight:700;background:#942f23;color:#fff9e9;border:1px solid #722319;box-shadow:inset 0 0 0 3px #942f23,inset 0 0 0 4px #d99265}
+.hero #guide:hover{background:#77291f;transform:translateY(-1px)}
+#guide svg{width:25px;height:25px}
+#guide:after,.book summary:after{content:"";width:9px;height:9px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);margin-left:8px}
+dialog:has(.book){width:min(94%,900px);padding:clamp(16px,3vw,40px)}
+.book{font-size:17px;line-height:1.85;overflow-wrap:anywhere}
+.book h2{font-size:30px}
+.book summary{display:flex;align-items:center;gap:20px;color:#3c3329;font-size:20px;line-height:1.55;padding:19px 12px;list-style:none}
+.book summary::-webkit-details-marker{display:none}
+.book summary span{font:italic 22px Georgia;color:#a37849}
+.book summary:after{flex:none;margin-left:auto;margin-right:8px;color:#962e23}
+.book details[open]>summary:after{transform:rotate(45deg)}
+.book details[open]>summary,.book summary:hover{background:#f5ecdb;color:#932e22}
+.book details:last-of-type{border-bottom:1px solid var(--line)}
+.book .chapter{padding:20px 14px 10px}
+.book .chapter p{margin:9px 0}.book h3{margin:24px 0 10px}
+.book article{margin:14px 0}.book td{font-size:16px;padding:9px;min-width:75px;overflow-wrap:normal}
+.book .fold{display:flex;margin:15px auto 0;color:var(--gold)}
+.book textarea{line-height:1.65}
+@media(max-width:790px){
+.hero #guide{font-size:18px;gap:9px;min-height:50px;padding:0 16px}
+.book{font-size:16px}.book h2{font-size:24px}.book summary{font-size:18px;gap:12px;padding:15px 7px}
+.book .chapter{padding:12px 0}.book td{font-size:14px;padding:6px;min-width:64px}
+}
+

@@ -210,7 +210,7 @@ function showBook(active=-1){
  openPanel('<section class="book"><h2>玩法说明</h2>'+
  (offline?'<p>暂时无法同步，以下为原始版本。</p>':'')+
  book.map((x,i)=>`<details name="rules" ${i===active?'open':''}><summary><span>${String(i+1).padStart(2,'0')}</span>${esc(x.title)}</summary>
- <div class="chapter">${key&&!offline?'<button class="outline" data-edit="'+i+'">编辑本章</button>':''}${ruleText(x.body)}<button class="fold">收起本章 ↑</button></div></details>`).join('')+
+ <div class="chapter">${key&&!offline?'<button class="outline" data-edit="'+i+'">编辑本章</button>':''}${ruleText(x.body)}${x.title==="铸造与圣器"?'<p><a href="./forge.html" style="color:#912f21" target="_blank" rel="noopener">查看完整规则与示例（V3.2） ↗</a></p>':""}<button class="fold">收起本章 ↑</button></div></details>`).join('')+
  (key&&!offline?'<div class="actions"><button class="outline" id="newRule">＋ 新增章节</button></div>':'')+'</section>')
  const boxes=[...panel.querySelectorAll('.book details')]
  boxes.forEach((box,i)=>{
@@ -258,7 +258,7 @@ $('#guide').onclick=()=>run(async()=>{
  offline=!row;revision=row?.revision||0
  book=row?.chapters
  if(!book){
- const r=await fetch('./rules.md')
+ const r=await fetch('./rules.md?v=8')
  if(!r.ok)throw Error('玩法加载失败，请重试')
  book=splitRules(await r.text())
  }

@@ -28,7 +28,7 @@ const api='https://jshofaelteeqrdmjzmic.supabase.co/rest/v1/',apikey='sb_publish
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=p=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${p}"/></svg>`
 const user=icon('M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0')
-for(let [id,p] of Object.entries({add:'M12 4v16M4 12h16',guide:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',chosen:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',pool:'M7 3h13v16H7zM4 6v16h13'}))$('#'+id).insertAdjacentHTML('afterbegin',icon(p))
+for(let [id,p] of Object.entries({add:'M12 4v16M4 12h16',guide:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',chosen:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',sideboard:'M6 3h12v18l-6-4-6 4z',pool:'M7 3h13v16H7zM4 6v16h13'}))$('#'+id).insertAdjacentHTML('afterbegin',icon(p))
 function swordText(n){
  return '造成 '+n+' 点伤害。\n若本回合上一张是打击，\n获罪，再造成 '+n+' 点伤害。'
 }
@@ -42,7 +42,7 @@ const starter=[
  {title:'防御',kind:'技能',body:'获得 5 点格挡。',count:5,cost:1,art:3}
 ].map((c,starterIndex)=>({rarity:'初始',tags:[],plus:'',starterIndex,...c}))
 const rarities=['普通','罕见','稀有','特殊'],kinds=['攻击','技能','能力','状态','诅咒']
-let cards=[], chosen=true, key=sessionStorage.admin||'',last='',seq=0,timer
+let cards=[], view='chosen', key=sessionStorage.admin||'',last='',seq=0,timer
 function toast(s){
  const el=$('#toast');(dialog.open?dialog:document.body).append(el);el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)
 }
@@ -55,18 +55,37 @@ function card(c,idx){
  const tag=idx==null?'div':'button'
  return `<${tag} class="card" data-rarity="${esc(c.rarity)}" data-kind="${esc(c.kind)}" data-card="${idx}">${frame(c)}<span class="cost">${esc(c.cost)}</span><span class="title" style="font-size:${Math.min(8.7,70/Math.max(1,c.title.length))}cqw">${esc(c.title)}</span><span class="art" style="${bg}"></span><span class="kind">${esc(c.kind)}</span><span class="copy"${c.starterIndex<2?' style="font-size:5.45cqw;line-height:1.4"':''}><span>${esc(c.body).replace(/无法打出|赤诚|铸造|消耗|染罪|获罪|赎罪|保留|虚无|重放/g,'<b>$&</b>')}</span></span></${tag}>`
 }
+const destinations={chosen:'选定',sideboard:'加入备选',pool:'退回投稿池'}
+const poolOf=c=>c.picked?'chosen':c.sideboard?'sideboard':'pool'
+function moves(c){
+ if(!key||!c.id)return []
+ return Object.keys(destinations).filter(name=>name!==poolOf(c))
+}
 function grid(list){
- return '<div class="grid">'+list.map(c=>`<div class="item">${card(c,c.id??c.starterIndex)}<span class="meta">${c.count?'× '+c.count:esc(c.rarity)+'　·　'+esc(c.author)}</span>${key&&c.id?`<button class="outline" data-pick="${c.id}">${c.picked?'撤回选定':'选定'}</button>`:''}</div>`).join('')+'</div>'
+ return '<div class="grid">'+list.map(c=>{
+ const buttons=moves(c).map(name=>`<button class="outline" data-move="${name}" data-id="${c.id}">${destinations[name]}</button>`).join('')
+ return `<div class="item">${card(c,c.id??c.starterIndex)}<span class="meta">${c.count?'× '+c.count:esc(c.rarity)+'　·　'+esc(c.author)}</span>${buttons?'<div class="moves">'+buttons+'</div>':''}</div>`
+ }).join('')+'</div>'
 }
 function render(){
  $('#admin').innerHTML=user+(key?'退出管理':'管理员登录')
- $('#chosen').classList.toggle('active',chosen);$('#pool').classList.toggle('active',!chosen)
- const list=cards.filter(c=>c.picked===chosen)
- content.innerHTML=chosen?'<h2>初始卡牌 <em>4 种　共 12 张</em></h2>'+grid(starter)+'<h2>已选定卡牌 <em>'+list.length+' 张</em></h2>'+rarities.map(r=>{const group=list.filter(c=>c.rarity===r);return group.length?'<h3>'+r+'</h3>'+grid(group):''}).join(''):'<h2>待选投稿 <em>'+list.length+' 张</em></h2>'+grid(list)
- if(!list.length)content.innerHTML+='<div class="empty">'+(!last?'正在读取卡池…':chosen?'尚未选定卡牌':'还没有投稿，来设计第一张牌吧。')+'</div>'
+ for(const name of Object.keys(destinations)){
+ const tab=$('#'+name)
+ tab.classList.toggle('active',view===name)
+ tab.setAttribute('aria-pressed',String(view===name))
+ }
+ const list=cards.filter(c=>poolOf(c)===view)
+ const titles={chosen:'已选定卡牌',sideboard:'备选池 · Sideboard',pool:'待选投稿'}
+ const empty={chosen:'尚未选定卡牌',sideboard:'暂无备选卡牌',pool:'还没有投稿，来设计第一张牌吧。'}
+ const start=view==='chosen'?'<h2>初始卡牌 <em>4 种　共 12 张</em></h2>'+grid(starter):''
+ const groups=view==='pool'?grid(list):rarities.map(r=>{
+ const group=list.filter(c=>c.rarity===r)
+ return group.length?'<h3>'+r+'</h3>'+grid(group):''
+ }).join('')
+ content.innerHTML=start+'<h2>'+titles[view]+' <em>'+list.length+' 张</em></h2>'+groups
+ if(!list.length)content.innerHTML+='<div class="empty">'+(!last?'正在读取卡池…':empty[view])+'</div>'
 }
-$('#chosen').onclick=()=>{chosen=true;render();refresh()}
-$('#pool').onclick=()=>{chosen=false;render();refresh()}
+for(const name of Object.keys(destinations))$('#'+name).onclick=()=>{view=name;render();refresh()}
 async function refresh(){
  const ticket=++seq
  try{
@@ -96,19 +115,21 @@ async function run(fn){
 function change(op,c){
  run(async()=>{
  if(op!=='add'&&!key)return toast('请先登录管理员账号。')
- await send(op,c);dialog.close()
- chosen=op==='pick'?!c.picked:!!c.picked
- await refresh();render();toast(op==='pick'?(chosen?'已选定':'已退回投稿池'):op==='remove'?'已移除':'已保存')
+ const moving=Object.hasOwn(destinations,op)
+ await send(op,moving?{id:c.id,rev:c.rev}:c);dialog.close()
+ if(op==='add')view='pool'
+ await refresh();render()
+ toast(({chosen:'已选定',sideboard:'已加入备选池',pool:'已退回投稿池',remove:'已移除'})[op]||'已保存')
  })
 }
 content.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
- const id=b.dataset.pick||b.dataset.card,c=cards.find(x=>x.id===id)||starter[id]
- if(b.dataset.pick)return change('pick',c)
+ const id=b.dataset.id||b.dataset.card,c=cards.find(x=>x.id===id)||starter[id]
+ if(b.dataset.move)return change(b.dataset.move,c)
  openPanel(`<h2>${esc(c.title)}</h2><div class="split"><div><p>${c.count?'初始卡组 × '+c.count:esc(c.rarity)+'　·　'+esc(c.author)+(c.rev>1?'　编辑 · '+esc(c.editor):'')}</p><b>${esc(c.tags.join(' · '))}</b>${details(c)}<div class="actions"></div></div><div class="preview">${card(c)}</div></div>${attached(c)}`)
  function action(label,fn){const a=document.createElement('button');a.className='outline';a.textContent=label;a.onclick=fn;$('.actions').append(a)}
  if(key&&c.id)action('编辑卡牌',()=>edit(c))
- if(key&&c.id){action(c.picked?'撤回选定':'选定',()=>change('pick',c));action('移除',()=>{if(confirm('确定从卡池移除这张牌？'))change('remove',c)})}
+ if(key&&c.id){for(const name of moves(c))action(destinations[name],()=>change(name,c));action('移除',()=>{if(confirm('确定从卡池移除这张牌？'))change('remove',c)})}
 }
 $('#admin').onclick=()=>{
  if(key){key='';delete sessionStorage.admin;render();return}

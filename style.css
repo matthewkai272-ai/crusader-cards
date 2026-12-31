@@ -112,4 +112,19 @@ dialog:has(.book){width:min(94%,900px);padding:clamp(16px,3vw,40px)}
 .book{font-size:16px}.book h2{font-size:24px}.book summary{font-size:18px;gap:12px;padding:15px 7px}
 .book .chapter{padding:12px 0}.book td{font-size:14px;padding:6px;min-width:64px}
 }
+.moves{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.moves .outline{padding:0 10px;font-size:14px;flex:1;white-space:nowrap}
+.moves [data-move="sideboard"]{color:#874b16;background:#fff1cd;border-color:#c49352}
+@media(max-width:600px){
+ nav.row{gap:clamp(10px,4vw,20px)}
+ nav.row button{white-space:nowrap}
+ nav.row button:not(.gold) svg{display:none}
+ .moves .outline{padding:0 4px;font-size:13px}
+}
+@media(max-width:380px){
+ nav.row{gap:10px}
+ nav.row .gold{padding:0 8px}
+ nav.row .gold svg{display:none}
+ .moves .outline{font-size:12px}
+}
 

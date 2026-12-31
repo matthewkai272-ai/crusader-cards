@@ -1,17 +1,26 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>十字军骑士 · 卡牌工坊</title>
-<link rel="stylesheet" href="./style.css?v=12">
+<link rel="stylesheet" href="./style.css?v=13">
 <header><div class="wrap row"><strong><svg width="33" height="39" viewBox="0 0 32 38" aria-hidden="true"><path d="M2 6L16 2 30 6 28 24Q26 30 16 36 6 30 4 24Z" fill="#60201c" stroke="#e3b778" stroke-width="2"/><path fill="#ffda92" d="M13 6h6l-1 7 8-1v6l-8-1-2 14-2-14-8 1v-6l8 1z"/></svg>骑士工坊</strong><span>杀戮尖塔 2　/　角色 MOD</span><button id="admin"></button></div></header>
 <section class="hero"><div class="wrap">
 <small>THE CRUSADER</small><h1>十字军骑士</h1>
 <button id="guide">玩法说明</button></div></section>
 <main class="wrap">
 <nav class="row"><button id="chosen">已选定</button><button id="sideboard">备选池</button><button id="pool">投稿池</button><button class="gold" id="add">新建卡牌</button></nav>
+<div class="filters" role="search" aria-label="卡牌搜索">
+<div class="nameSearch">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="query" type="search" maxlength="32" aria-label="搜索卡牌名称" placeholder="搜索全部卡池的牌名">
+</div>
+<select id="costFilter" aria-label="费用"><option value="">全部费用</option></select>
+<select id="rarityFilter" aria-label="稀有度"><option value="">全部稀有度</option></select>
+<button class="outline" id="clearFilters">重置</button>
+</div>
 <div id="error" role="status"></div><div id="content"></div>
 </main>
 <dialog><button id="close" aria-label="关闭">×</button><div id="panel"></div></dialog>
-<div role="status" id="toast" hidden></div><script src="./app.js?v=12"></script></html>
+<div role="status" id="toast" hidden></div><script src="./app.js?v=13"></script></html>
 
 
 

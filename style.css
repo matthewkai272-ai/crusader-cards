@@ -127,4 +127,19 @@ dialog:has(.book){width:min(94%,900px);padding:clamp(16px,3vw,40px)}
  nav.row .gold svg{display:none}
  .moves .outline{font-size:12px}
 }
-
+.filters{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;margin-top:18px}
+.filters input,.filters select{min-width:0;height:44px;margin:0;padding:0 12px;border:1px solid #cfc4b1;border-radius:6px;background:#fffefa;font-size:16px}
+.nameSearch{position:relative;min-width:0}
+.nameSearch svg{position:absolute;left:13px;top:12px;color:#947649;pointer-events:none}
+.nameSearch:focus-within svg{color:var(--gold)}
+.filters input{width:100%;padding-left:42px}
+.filters input::placeholder{color:#807467}
+.filters select{cursor:pointer;appearance:none;padding-right:34px;background:#fffefa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23815f39' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") right 12px center no-repeat}
+.filters :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.filters .outline{padding:0 14px}
+@media(max-width:680px){
+ .filters{grid-template-columns:1fr 1.15fr auto;gap:7px}
+ .nameSearch{grid-column:1/-1}
+ .filters select{padding:0 22px 0 7px;background-position:right 6px center;font-size:14px}
+ .filters .outline{padding:0 8px;font-size:14px}
+}

@@ -67,12 +67,66 @@ function grid(list){
  return `<div class="item">${card(c,c.id??c.starterIndex)}<span class="meta">${c.count?'× '+c.count:esc(c.rarity)+'　·　'+esc(c.author)}</span>${buttons?'<div class="moves">'+buttons+'</div>':''}</div>`
  }).join('')+'</div>'
 }
+const query=$('#query'),costFilter=$('#costFilter'),rarityFilter=$('#rarityFilter')
+for(const cost of '0123456789X—')costFilter.add(new Option(cost==='—'?'— 无费用':cost+' 费',cost))
+for(const rarity of ['初始',...rarities])rarityFilter.add(new Option(rarity,rarity))
+query.oninput=e=>{if(!e.isComposing)render()}
+query.oncompositionend=render
+costFilter.onchange=rarityFilter.onchange=render
+$('#clearFilters').onclick=()=>{
+ query.value=costFilter.value=rarityFilter.value=''
+ render()
+ query.focus()
+}
+const normalizeName=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'')
+function matchRank(title,q){
+ if(!q)return 0
+ const name=normalizeName(title)
+ if(name===q)return 0
+ if(name.includes(q))return 1
+ if(q.length<2)return Infinity
+ // 短词只对整名容错，避免两个字只中一个就匹配大量长牌名。
+ const whole=q.length===2
+ let prev=Array.from({length:name.length+1},(_,j)=>whole?j:0),older
+ for(let i=1;i<=q.length;i++){
+ const row=[i]
+ for(let j=1;j<=name.length;j++){
+ row[j]=Math.min(prev[j]+1,row[j-1]+1,prev[j-1]+Number(q[i-1]!==name[j-1]))
+ if(i>1&&j>1&&q[i-1]===name[j-2]&&q[i-2]===name[j-1])row[j]=Math.min(row[j],older[j-2]+1)
+ }
+ older=prev
+ prev=row
+ }
+ const distance=whole?prev[name.length]:Math.min(...prev)
+ return distance===1?2:Infinity
+}
+function searchResults(q){
+ const groups={chosen:[],sideboard:[],pool:[]}
+ for(const c of [...starter,...cards]){
+ if(costFilter.value&&String(c.cost)!==costFilter.value)continue
+ if(rarityFilter.value&&c.rarity!==rarityFilter.value)continue
+ const rank=matchRank(c.title,q)
+ if(Number.isFinite(rank))groups[c.starterIndex!=null?'chosen':poolOf(c)].push({c,rank})
+ }
+ const order=[view,...Object.keys(groups).filter(name=>name!==view)]
+ return order.map(name=>{
+ const list=groups[name].sort((a,b)=>a.rank-b.rank).map(x=>x.c)
+ if(!list.length&&name!==view)return ''
+ const heading='<h2>'+$('#'+name).textContent+' <em>'+list.length+' 种</em></h2>'
+ return heading+(list.length?grid(list):'<div class="empty">'+(!last?'正在读取卡池…':'当前卡池没有匹配的卡牌')+'</div>')
+ }).join('')
+}
 function render(){
  $('#admin').innerHTML=user+(key?'退出管理':'管理员登录')
  for(const name of Object.keys(destinations)){
  const tab=$('#'+name)
  tab.classList.toggle('active',view===name)
  tab.setAttribute('aria-pressed',String(view===name))
+ }
+ const q=normalizeName(query.value)
+ if(q||costFilter.value||rarityFilter.value){
+ content.innerHTML=searchResults(q)
+ return
  }
  const list=cards.filter(c=>poolOf(c)===view)
  const titles={chosen:'已选定卡牌',sideboard:'备选池 · Sideboard',pool:'待选投稿'}
@@ -302,7 +356,6 @@ if(location.hash==='#forge')openGuide(true)
 render();refresh()
 setInterval(()=>{if(!document.hidden)refresh()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
-
 
 
 

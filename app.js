@@ -290,8 +290,8 @@ let book=[],revision=0,offline=false
 function chapterContent(x){
  const url='https://matthewkai272-ai.github.io/crusader-cards/forge.html'
  if(!x.body.includes(url)&&x.title.trim()!=='铸造与圣器')return ruleText(x.body)
- const body=x.body.replaceAll(url,'').replace('查看完整规则与示例（V3.2）','').trim()
- return ruleText(body)+'<a class="forge-link" href="'+url+'" target="_blank" rel="noopener" style="display:flex;justify-content:center;align-items:center;padding:14px 10px;margin:20px 0 8px;color:#fff9e9;background:#942f23;border-radius:6px;text-decoration:none;font-size:17px;font-weight:bold">查看完整规则与示例（V3.2） ↗</a>'
+ const body=x.body.replaceAll(url,'').replace(/查看完整规则与示例（V[\d.]+）/g,'').trim()
+ return ruleText(body)+'<a class="forge-link" href="'+url+'" target="_blank" rel="noopener" style="display:flex;justify-content:center;align-items:center;padding:14px 10px;margin:20px 0 8px;color:#fff9e9;background:#942f23;border-radius:6px;text-decoration:none;font-size:17px;font-weight:bold">查看完整规则与示例（V3.3） ↗</a>'
 }
 function showBook(active=-1){
  openPanel('<section class="book"><h2>玩法说明</h2>'+
@@ -345,7 +345,7 @@ function openGuide(forge=false){return run(async()=>{
  offline=!row;revision=row?.revision||0
  book=row?.chapters
  if(!book){
- const r=await fetch('./rules.md?v=11')
+ const r=await fetch('./rules.md?v=33')
  if(!r.ok)throw Error('玩法加载失败，请重试')
  book=splitRules(await r.text())
  }
